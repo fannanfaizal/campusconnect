@@ -1,0 +1,5 @@
+[build]
+  # node_modules was committed from Windows (no executable permissions on Linux),
+  # so reinstall dependencies cleanly before building.
+  command = "npm ci && npm run build"
+  publish = "dist"

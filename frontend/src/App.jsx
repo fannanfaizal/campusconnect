@@ -27,7 +27,7 @@ function Announcements({ clubs }) {
   const [group, setGroup] = useState("");
   const [club, setClub] = useState("");
   const [q, setQ] = useState("");
-  useEffect(() => { api("/notices").then(setList); }, []);
+  useEffect(() => { api("/notices").then(setList).catch(() => {}); }, []);
   const groups = [...new Set(clubs.map((c) => c.grp)), "College"];
   const shown = list.filter((n) => (!group || n.group === group) && (!club || n.club === club) && (n.title + n.summary + n.venue).toLowerCase().includes(q.toLowerCase()));
   return (
@@ -325,7 +325,7 @@ function Icon({ name }) {
 
 function Home({ user, clubs, setView, openChat }) {
   const [list, setList] = useState([]);
-  useEffect(() => { api("/notices").then(setList); }, []);
+  useEffect(() => { api("/notices").then(setList).catch(() => {}); }, []);
   const today = new Date().toISOString().slice(0, 10);
   const soon = list.filter((n) => n.date >= today).slice(0, 3);
   const go = (t) => (t === "chat" ? openChat() : t === "notifications" && !user ? setView("login") : setView(t));
@@ -388,7 +388,7 @@ export default function App() {
   const [chatOpen, setChatOpen] = useState(false);
   const [clubs, setClubs] = useState([]);
   useEffect(() => {
-    api("/clubs").then(setClubs);
+    api("/clubs").then(setClubs).catch(() => {});
     api("/me").then(setUser).catch(() => setToken(""));
   }, []);
   const admin = user?.role === "admin";
