@@ -7,7 +7,7 @@ export function setToken(t) {
 
 export async function api(path, method = "GET", body) {
   const isForm = body instanceof FormData;
-  const res = await fetch("/api" + path, {
+  const res = await fetch("https://campusconnect-68eo.onrender.com/api" + path, {
     method,
     headers: { ...(!isForm && { "Content-Type": "application/json" }), ...(token && { Authorization: "Bearer " + token }) },
     body: isForm ? body : body ? JSON.stringify(body) : undefined,
