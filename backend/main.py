@@ -1,14 +1,39 @@
 """CampusConnect API - FastAPI + SQLite. Run: uvicorn main:app --reload"""
-import hashlib, hmac, io, json, os, re, secrets, sqlite3
+import asyncio, hashlib, hmac, io, json, os, re, secrets, sqlite3
 from datetime import date, timedelta
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 DB = "campus.db"
 app = FastAPI(title="CampusConnect API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 SECRET = os.getenv("SECRET_KEY", "change-me-in-production")  # signs login tokens, so logins survive server restarts
+notice_subscribers = set()
+
+
+async def notify_notice_update():
+    for queue in tuple(notice_subscribers):
+        try:
+            queue.put_nowait("update")
+        except asyncio.QueueFull:
+            pass
+
+
+async def notice_update_events():
+    queue = asyncio.Queue(maxsize=1)
+    notice_subscribers.add(queue)
+    try:
+        yield "retry: 3000\n\n"
+        while True:
+            try:
+                await asyncio.wait_for(queue.get(), timeout=20)
+                yield "data: update\n\n"
+            except asyncio.TimeoutError:
+                yield ": keep-alive\n\n"
+    finally:
+        notice_subscribers.discard(queue)
 
 
 def D(k):
@@ -197,6 +222,15 @@ def list_notices(u=Depends(user)):
     return [n for n in rows if visible_to(u, n)]
 
 
+@app.get("/api/notices/updates")
+async def notice_updates():
+    return StreamingResponse(
+        notice_update_events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.get("/api/clubs")
 def clubs():
     return q("SELECT * FROM clubs")
@@ -220,25 +254,28 @@ def add_notice(b: Notice, _=Depends(need_staff)):
 
 
 @app.put("/api/admin/notices/{nid}")
-def edit_notice(nid: int, b: Notice, _=Depends(need_admin)):
+async def edit_notice(nid: int, b: Notice, _=Depends(need_admin)):
     old = q("SELECT * FROM notices WHERE id=?", (nid,), one=True)
     if not old:
         raise HTTPException(404, "Not found")
     changed = old["status"] == "published" and (old["venue"], old["date"], old["time"]) != (b.venue, b.date, b.time)
     q("UPDATE notices SET title=?,cat=?,streams=?,club=?,dept=?,date=?,time=?,venue=?,summary=?,updated=?,years=? WHERE id=?",
       (b.title, b.cat, b.streams or "All", b.club, b.dept, b.date, b.time, b.venue or "TBA", b.summary, 1 if changed else old["updated"], b.years or "All", nid), write=True)
+    await notify_notice_update()
     return {"ok": True}
 
 
 @app.post("/api/admin/notices/{nid}/status")
-def set_status(nid: int, b: Status, _=Depends(need_admin)):
+async def set_status(nid: int, b: Status, _=Depends(need_admin)):
     q("UPDATE notices SET status=? WHERE id=?", (b.status, nid), write=True)
+    await notify_notice_update()
     return {"ok": True}
 
 
 @app.delete("/api/admin/notices/{nid}")
-def del_notice(nid: int, _=Depends(need_admin)):
+async def del_notice(nid: int, _=Depends(need_admin)):
     q("DELETE FROM notices WHERE id=?", (nid,), write=True)
+    await notify_notice_update()
     return {"ok": True}
 
 

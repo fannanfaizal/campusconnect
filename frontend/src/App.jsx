@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, setToken } from "./api.js";
+import { API_BASE, api, setToken } from "./api.js";
 
 const CATS = ["Event", "Exam", "Deadline", "Workshop", "Notice"];
 const EMPTY = { title: "", cat: "Event", date: "", time: "", venue: "", streams: "All", years: "All", club: "General", dept: "General", summary: "" };
@@ -33,11 +33,13 @@ function Announcements({ clubs }) {
       if (document.visibilityState === "visible") load();
     };
     load();
-    const interval = window.setInterval(load, 30000);
+    const updates = new EventSource(`${API_BASE}/notices/updates`);
+    updates.onopen = load;
+    updates.onmessage = load;
     window.addEventListener("focus", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
-      window.clearInterval(interval);
+      updates.close();
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };

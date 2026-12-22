@@ -1,3 +1,5 @@
+export const API_BASE = import.meta.env.DEV ? "/api" : "https://campusconnect-68eo.onrender.com/api";
+
 let token = localStorage.getItem("token") || "";
 
 export function setToken(t) {
@@ -7,7 +9,7 @@ export function setToken(t) {
 
 export async function api(path, method = "GET", body) {
   const isForm = body instanceof FormData;
-  const res = await fetch("https://campusconnect-68eo.onrender.com/api" + path, {
+  const res = await fetch(API_BASE + path, {
     method,
     headers: { ...(!isForm && { "Content-Type": "application/json" }), ...(token && { Authorization: "Bearer " + token }) },
     body: isForm ? body : body ? JSON.stringify(body) : undefined,
