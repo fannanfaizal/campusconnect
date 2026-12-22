@@ -5,14 +5,14 @@ const CATS = ["Event", "Exam", "Deadline", "Workshop", "Notice"];
 const EMPTY = { title: "", cat: "Event", date: "", time: "", venue: "", streams: "All", years: "All", club: "General", dept: "General", summary: "" };
 const label = (g) => (g === "College" ? "College-wide" : g);
 
-function Card({ n, children }) {
+function Card({ n, children, showSource = true }) {
   return (
     <div className={"card cat-" + n.cat.toLowerCase()}>
       <span className={"tag t-" + n.cat.toLowerCase()}>{n.cat}</span>
       {n.club !== "General" && <span className="tag t-club">{n.club}</span>}
       {n.updated ? <span className="tag t-ok">Updated</span> : null}
       {n.status === "pending" && <span className="tag t-warn">Pending review</span>}
-      {n.source && <span className="tag">via {n.source}</span>}
+      {showSource && n.source && <span className="tag">via {n.source}</span>}
       <span className="tag">For: {n.streams.split(",").join(", ")}{n.years && n.years !== "All" ? ` · Year ${n.years.split(",").join(", ")}` : ""}</span>
       <h2 style={{ marginTop: 6 }}>{n.title}</h2>
       <div>{n.summary}</div>
@@ -43,7 +43,7 @@ function Announcements({ clubs }) {
           </div>
         )}
         <input type="search" placeholder="Search announcements…" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 12 }} />
-        {shown.map((n) => <Card key={n.id} n={n} />)}
+        {shown.map((n) => <Card key={n.id} n={n} showSource={false} />)}
         {!shown.length && <div className="card empty">No announcements here yet.</div>}
       </div>
       <aside className="side">
@@ -375,7 +375,7 @@ function Home({ user, clubs, setView, openChat }) {
             <h2>Coming up</h2>
             <a href="#" onClick={(e) => { e.preventDefault(); setView("announcements"); }}>See all announcements</a>
           </div>
-          {soon.map((n) => <Card key={n.id} n={n} />)}
+          {soon.map((n) => <Card key={n.id} n={n} showSource={false} />)}
         </>
       )}
     </>
