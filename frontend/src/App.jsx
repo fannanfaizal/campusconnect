@@ -27,7 +27,21 @@ function Announcements({ clubs }) {
   const [group, setGroup] = useState("");
   const [club, setClub] = useState("");
   const [q, setQ] = useState("");
-  useEffect(() => { api("/notices").then(setList); }, []);
+  useEffect(() => {
+    const load = () => api("/notices").then(setList);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    load();
+    const interval = window.setInterval(load, 30000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, []);
   const groups = [...new Set(clubs.map((c) => c.grp)), "College"];
   const shown = list.filter((n) => (!group || n.group === group) && (!club || n.club === club) && (n.title + n.summary + n.venue).toLowerCase().includes(q.toLowerCase()));
   return (
