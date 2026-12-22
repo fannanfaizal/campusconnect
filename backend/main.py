@@ -491,7 +491,7 @@ def chat(b: Text, u=Depends(user)):
     if not scored:
         return {"answer": "I couldn't find that in the college data yet. Try asking about events, exams, deadlines or workshops."}
     top = [n for _, n in sorted(scored, key=lambda x: -x[0])[:5]]  # 1) retrieve
-    ans = gllm_answer(b.text, top)  # 2) generate from the retrieved notices
+    ans = llm_answer(b.text, top)  # 2) generate from the retrieved notices
     if ans:
         return {"answer": ans}
     return {"answer": "\n\n".join(f"{n['title']}\n{n['date'] or 'date TBA'} {n['time']} - {n['venue']}".replace("  ", " ") for n in top[:3])}
